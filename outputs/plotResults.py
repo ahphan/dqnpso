@@ -3,8 +3,8 @@ import matplotlib.pyplot as plt
 import os
 x = []
 y = []
-path = r"C:\Users\ashle\PycharmProjects\sumo-rl\sumo-rl"
-file = os.path.join(path, "experiments/outputs/2way-single-intersection/dqn_conn0_run4.csv")
+path = r"C:\Users\ashle\PycharmProjects\dqnpso"
+file = os.path.join(path, r"sumo_rl\dqnAgent\outputs\2way-single-intersection\dqn_20220201122957_conn0_run0.csv")
 with open(file,'r') as File:
     lines = csv.reader(File, delimiter = ',')
     next(lines)

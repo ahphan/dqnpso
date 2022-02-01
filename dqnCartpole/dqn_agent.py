@@ -3,7 +3,6 @@ import numpy as np
 from tensorflow.python.keras import Sequential
 from tensorflow.python.keras.layers import Dense
 
-
 class DqnAgent:
     """
     DQN Agent
@@ -33,7 +32,7 @@ class DqnAgent:
         q_net.add(Dense(32, activation='relu', kernel_initializer='he_uniform'))
         q_net.add(
             Dense(2, activation='linear', kernel_initializer='he_uniform'))
-        q_net.compile(optimizer=tf.optimizers.Adam(learning_rate=0.001),
+        q_net.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=0.001),
                       loss='mse')
         return q_net
 
