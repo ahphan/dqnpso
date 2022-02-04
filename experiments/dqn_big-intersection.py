@@ -11,11 +11,11 @@ import numpy as np
 from sumo_rl import SumoEnvironment
 import traci
 
-from stable_baselines import DQN
+from stable_baselines3.dqn.dqn import DQN
 
-env = SumoEnvironment(net_file='nets/big-intersection/big-intersection.net.xml',
+env = SumoEnvironment(net_file=r"C:\Users\ashle\PycharmProjects\dqnpso\nets\big-intersection\big-intersection.net.xml",
                         single_agent=True,
-                        route_file='nets/big-intersection/routes.rou.xml',
+                        route_file=r"C:\Users\ashle\PycharmProjects\dqnpso\nets\big-intersection\routes.rou.xml",
                         out_csv_name='outputs/big-intersection/dqn',
                         use_gui=False,
                         num_seconds=5400,

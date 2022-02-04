@@ -2,6 +2,9 @@ import tensorflow as tf
 import numpy as np
 from tensorflow.python.keras import Sequential
 from tensorflow.python.keras.layers import Dense
+from tensorflow.python.keras.layers import Activation
+import torch
+import torch.nn as nn
 
 class DQNAgent:
     """
@@ -25,12 +28,15 @@ class DQNAgent:
 
         :return: Q network
         """
-        q_net = Sequential()
-        q_net.add(Dense(1344, activation = 'relu',
-                        kernel_initializer = 'he_uniform'))
-        q_net.add(Dense(672, activation = 'relu', kernel_initializer= 'he_uniform'))
-        q_net.add(Dense(4,activation='linear',kernel_initializer= 'he_uniform'))
-        q_net.compile(optimizer = tf.optimizers.Adam(learning_rate = 0.001),loss ='mse')
+        # q_net = Sequential()
+        # q_net.add(Dense(21, use_bias = 1,
+        #                 kernel_initializer = 'he_uniform'))
+        # q_net.add(Activation('relu'))
+        # q_net.add(Dense(64, use_bias = 1, kernel_initializer= 'he_uniform'))
+        # q_net.add(Activation('relu'))
+        # q_net.add(Dense(64, use_bias = 1, kernel_initializer= 'he_uniform'))
+        # q_net.compile(optimizer = tf.optimizers.Adam(learning_rate = 0.001),loss ='mse')
+        q_net = nn.Sequential(nn.Linear(21,64), nn.ReLU(), nn.Linear(64,64), nn.ReLU(), nn.Linear(64,4))
         return q_net
 
     def random_policy(self, state):
@@ -62,9 +68,9 @@ class DQNAgent:
         :return: an action
         """
 
-        state_input = tf.convert_to_tensor(state[None, :], dtype = tf.float32)
+        state_input = torch.from_numpy(state[None, :])
         action_q = self.target_q_net(state_input)
-        action = np.argmax(action_q.numpy()[0],axis=0)
+        action = torch.argmax(action_q)
         return action
 
     def update_target_network(self):
@@ -87,15 +93,16 @@ class DQNAgent:
 
         state_batch, next_state_batch, action_batch, reward_batch, done_batch \
             = batch
-        current_q = self.q_net(state_batch).numpy()
+        current_q = self.q_net(torch.from_numpy(state_batch)).cpu().detach().numpy()
         target_q = np.copy(current_q)
-        next_q = self.target_q_net(next_state_batch)
-        max_next_q = np.amax(next_q,axis = 1)
+        next_q = self.target_q_net(torch.from_numpy(next_state_batch)).cpu().detach().numpy()
+        max_next_q = np.amax(next_q, axis=1)
         for i in range(state_batch.shape[0]):
             target_q_val = reward_batch[i]
             if not done_batch[i]:
                 target_q_val += 0.95 * max_next_q[i]
             target_q[i][action_batch[i]] = target_q_val
-        training_history = self.q_net.fit(x=state_batch, y=target_q, verbose=0)
+        training_history = self.q_net.train()
+
         loss = training_history.history['loss']
         return loss

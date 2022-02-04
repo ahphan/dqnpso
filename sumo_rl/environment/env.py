@@ -204,6 +204,8 @@ class SumoEnvironment(gym.Env):
         if action is None or action == {}:
             for _ in range(self.delta_time):
                 self._sumo_step()
+                #print(self._compute_step_info())
+
         else:
             self._apply_actions(action)
             self._run_steps()
@@ -248,6 +250,7 @@ class SumoEnvironment(gym.Env):
     
     def _compute_info(self):
         info = self._compute_step_info()
+        #print(info)
         self.metrics.append(info)
 
     def _compute_observations(self):
@@ -279,8 +282,10 @@ class SumoEnvironment(gym.Env):
         return {
             'step_time': self.sim_step,
             'reward': self.traffic_signals[self.ts_ids[0]].last_reward,
+            'another reward': sum(self.traffic_signals[ts].get_waiting_time_reward() for ts in self.ts_ids),
             'total_stopped': sum(self.traffic_signals[ts].get_total_queued() for ts in self.ts_ids),
-            'total_wait_time': sum(sum(self.traffic_signals[ts].get_waiting_time_per_lane()) for ts in self.ts_ids)
+            'total_wait_time': sum(sum(self.traffic_signals[ts].get_waiting_time_per_lane()) for ts in self.ts_ids),
+            'total_fuel_consumption': sum(self.traffic_signals[ts].get_fuel_consumption() for ts in self.ts_ids)
         }
 
     def close(self):

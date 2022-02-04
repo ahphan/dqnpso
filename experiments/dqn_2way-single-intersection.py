@@ -9,13 +9,16 @@ else:
     sys.exit("Please declare the environment variable 'SUMO_HOME'")
 from sumo_rl import SumoEnvironment
 import traci
+from datetime import datetime
 
+experiment_time = datetime.now().strftime("%m%d%Y-%H%M%S")
+out_csv = 'outputs/2way-single-intersection/dqn' + experiment_time
 
 if __name__ == '__main__':
 
     env = SumoEnvironment(net_file=r"C:\Users\ashle\PycharmProjects\sumo-rl\sumo-rl\nets\2way-single-intersection\single-intersection.net.xml",
                                     route_file=r"C:\Users\ashle\PycharmProjects\sumo-rl\sumo-rl\nets\2way-single-intersection\single-intersection-vhvh.rou.xml",
-                                    out_csv_name='outputs/2way-single-intersection/dqn',
+                                    out_csv_name=out_csv,
                                     single_agent=True,
                                     use_gui=False,
                                     num_seconds=100000,

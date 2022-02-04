@@ -33,8 +33,8 @@ if __name__ == '__main__':
     prs.add_argument("-r", dest="reward", type=str, default='wait', required=False, help="Reward function: [-r queue] for average queue reward or [-r wait] for waiting time reward.\n")
     prs.add_argument("-runs", dest="runs", type=int, default=1, help="Number of runs.\n")
     args = prs.parse_args()
-    experiment_time = datetime.now().strftime("%Y%m%d%H%M%S")
-    out_csv = 'outputs/2way-single-intersection/' + experiment_time
+    experiment_time = datetime.now().strftime("%m%d%Y-%H%M%S")
+    out_csv = 'outputs/2way-single-intersection/ql_fc_' + experiment_time
 
     env = SumoEnvironment(net_file=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\2way-single-intersection\single-intersection.net.xml',
                           route_file=args.route,
@@ -43,6 +43,7 @@ if __name__ == '__main__':
                           num_seconds=args.seconds,
                           min_green=args.min_green,
                           max_green=args.max_green,
+                          fixed_ts=args.fixed,
                           sumo_warnings=False)
 
     for run in range(1, args.runs+1):
@@ -58,7 +59,8 @@ if __name__ == '__main__':
         infos = []
         if args.fixed:
             while not done['__all__']:
-                _, _, done, _ = env.step({})
+                _, r, done, _ = env.step({})
+
         else:
             while not done['__all__']:
                 actions = {ts: ql_agents[ts].act() for ts in ql_agents.keys()}

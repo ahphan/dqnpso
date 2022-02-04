@@ -164,6 +164,12 @@ class TrafficSignal:
         self.last_measure = ts_wait
         return reward
 
+    def get_waiting_time_reward(self):
+        ts_wait = sum(self.get_waiting_time_per_lane()) / 100.0
+        reward = self.last_measure - ts_wait
+        self.last_measure = ts_wait
+        return reward
+
     def get_waiting_time_per_lane(self):
         wait_time_per_lane = []
         for lane in self.lanes:
@@ -179,6 +185,9 @@ class TrafficSignal:
                 wait_time += self.env.vehicles[veh][veh_lane]
             wait_time_per_lane.append(wait_time)
         return wait_time_per_lane
+
+    def get_fuel_consumption(self):
+        return sum([self.sumo.lane.getFuelConsumption(lane) * 3.785 for lane in self.lanes])
 
     def get_pressure(self):
         return abs(sum(self.sumo.lane.getLastStepVehicleNumber(lane) for lane in self.lanes) - sum(self.sumo.lane.getLastStepVehicleNumber(lane) for lane in self.out_lanes))
