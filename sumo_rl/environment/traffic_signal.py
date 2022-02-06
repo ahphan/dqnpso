@@ -186,8 +186,17 @@ class TrafficSignal:
             wait_time_per_lane.append(wait_time)
         return wait_time_per_lane
 
+    def get_mean_speed(self):
+        count = 0
+        for lane in self.lanes:
+            count = count + 1
+        return sum([self.sumo.lane.getLastStepMeanSpeed(lane) * 2.237  for lane in self.lanes])/count
+
     def get_fuel_consumption(self):
-        return sum([self.sumo.lane.getFuelConsumption(lane) * 3.785 for lane in self.lanes])
+        count = 0
+        for lane in self.lanes:
+            count = count + 1
+        return sum([self.sumo.lane.getFuelConsumption(lane) * 3.785 for lane in self.lanes])/count
 
     def get_pressure(self):
         return abs(sum(self.sumo.lane.getLastStepVehicleNumber(lane) for lane in self.lanes) - sum(self.sumo.lane.getLastStepVehicleNumber(lane) for lane in self.out_lanes))

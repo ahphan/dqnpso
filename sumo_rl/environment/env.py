@@ -283,9 +283,10 @@ class SumoEnvironment(gym.Env):
             'step_time': self.sim_step,
             'reward': self.traffic_signals[self.ts_ids[0]].last_reward,
             'another reward': sum(self.traffic_signals[ts].get_waiting_time_reward() for ts in self.ts_ids),
-            'total_stopped': sum(self.traffic_signals[ts].get_total_queued() for ts in self.ts_ids),
-            'total_wait_time': sum(sum(self.traffic_signals[ts].get_waiting_time_per_lane()) for ts in self.ts_ids),
-            'total_fuel_consumption': sum(self.traffic_signals[ts].get_fuel_consumption() for ts in self.ts_ids)
+            'total stopped vehicles': sum(self.traffic_signals[ts].get_total_queued() for ts in self.ts_ids),
+            'total wait time (s)': sum(sum(self.traffic_signals[ts].get_waiting_time_per_lane()) for ts in self.ts_ids),
+            'average speed (m/s)': sum(self.traffic_signals[ts].get_mean_speed() for ts in self.ts_ids),
+            'fuel consumption (mph)': sum(self.traffic_signals[ts].get_fuel_consumption() for ts in self.ts_ids)
         }
 
     def close(self):
