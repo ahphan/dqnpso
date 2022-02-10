@@ -122,11 +122,15 @@ class TrafficSignal:
     def compute_observation(self):
         phase_id = [1 if self.green_phase == i else 0 for i in range(self.num_green_phases)]  # one-hot encoding
         min_green = [0 if self.time_since_last_phase_change < self.min_green + self.yellow_time else 1]
-        density = self.get_lanes_density()
-        queue = self.get_lanes_queue()
-        observation = np.array(phase_id + min_green + density + queue, dtype=np.float32)
+        #density = self.get_lanes_density()
+        #queue = self.get_lanes_queue()
+        meanSpeed = self._get_mean_speed()
+        waitingTime = self.get_waiting_time_per_lane()
+        #observation = np.array(phase_id + min_green + density + queue, dtype=np.float32)
+        observation = np.array(phase_id + min_green + meanSpeed + waitingTime, dtype=np.float32)
+
         return observation
-            
+
     def compute_reward(self):
         self.last_reward = self._waiting_time_reward()
         return self.last_reward
@@ -191,6 +195,9 @@ class TrafficSignal:
         for lane in self.lanes:
             count = count + 1
         return sum([self.sumo.lane.getLastStepMeanSpeed(lane) * 2.237  for lane in self.lanes])/count
+
+    def _get_mean_speed(self):
+        return [self.sumo.lane.getLastStepMeanSpeed(lane) * 2.237  for lane in self.lanes]
 
     def get_fuel_consumption(self):
         count = 0

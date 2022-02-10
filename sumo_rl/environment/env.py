@@ -168,6 +168,15 @@ class SumoEnvironment(gym.Env):
         if self.use_gui:
             self.sumo.gui.setSchema(traci.gui.DEFAULT_VIEW, "real world")                
 
+    def save(self,num):
+        filename = 'saved_state%s' % num
+        traci.simulation.saveState(filename)
+        return filename
+
+    def start(self,filename):
+        #traci.simulation.loadState(filename)
+        traci.simulation.loadState(filename)
+
     def reset(self):
         if self.run != 0:
             self.close()
@@ -208,7 +217,7 @@ class SumoEnvironment(gym.Env):
 
         else:
             self._apply_actions(action)
-            self._run_steps()
+            self._run_steps() # determines when to act?
 
         observations = self._compute_observations()
         rewards = self._compute_rewards()
@@ -285,8 +294,8 @@ class SumoEnvironment(gym.Env):
             'another reward': sum(self.traffic_signals[ts].get_waiting_time_reward() for ts in self.ts_ids),
             'total stopped vehicles': sum(self.traffic_signals[ts].get_total_queued() for ts in self.ts_ids),
             'total wait time (s)': sum(sum(self.traffic_signals[ts].get_waiting_time_per_lane()) for ts in self.ts_ids),
-            'average speed (m/s)': sum(self.traffic_signals[ts].get_mean_speed() for ts in self.ts_ids),
-            'fuel consumption (mph)': sum(self.traffic_signals[ts].get_fuel_consumption() for ts in self.ts_ids)
+            'average speed (mph)': sum(self.traffic_signals[ts].get_mean_speed() for ts in self.ts_ids),
+            'fuel consumption (mpg)': sum(self.traffic_signals[ts].get_fuel_consumption() for ts in self.ts_ids)
         }
 
     def close(self):
@@ -327,12 +336,17 @@ class SumoEnvironment(gym.Env):
         phase = int(np.where(state[:self.traffic_signals[ts_id].num_green_phases] == 1)[0])
         min_green = state[self.traffic_signals[ts_id].num_green_phases]
         density_queue = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1:]]
+        mean_speed = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1:]]
+
         # tuples are hashable and can be used as key in python dictionary
-        return tuple([phase, min_green] + density_queue)
+        #return tuple([phase, min_green] + density_queue)
+        return tuple([phase, min_green] + mean_speed)
 
     def _discretize_density(self, density):
         return min(int(density*10), 9)
 
+    def _discretize_speed(self,speed):
+        return min(round(speed), 32)
 
 class SumoEnvironmentPZ(AECEnv, EzPickle):
     metadata = {'render.modes': ['human', 'rgb_array'], 'name': "sumo_rl_v0"}
