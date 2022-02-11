@@ -2,56 +2,77 @@ import numpy as np
 import random
 from sumo_rl.exploration.epsilon_greedy import EpsilonGreedy
 
-inertiaW = 0.4 # 0.4 - 0.9 for best results
-pPhi = 2
-gPhi = 2
+inertiaW = 0.9 # 0.4 - 0.9 for best results
+pPhi = 1
+gPhi = 1
 class Particle():
-    def __init__(self,minGreen,maxGreen,startState,num,encodedPos):
-        self.pos = [random.randint(0,3), random.randint(minGreen,maxGreen)]
+    def __init__(self, startState, num, encodedPos, env):
+        self.pos = random.randint(0,3)
         self.encodedPos = encodedPos
         #self.encodedPos[0:4] = self.encodePos(self.pos)
         self.savedState = startState
         self.ID = num
-        self.velocity = [random.randint(0,3), random.randint(minGreen,maxGreen)]
+        self.velocity = random.randint(0,3)
         self.bestPos = self.pos
         self.bestEncodedPos = None
         self.bestReward = 0.0
         self.cumulativeReward = 0
         self.completed = 0
+        self.env = env
 
     def encodePos(self, pos):
         arr = [0, 0, 0, 0]
         arr[pos[0]] = 1
         return arr
 
-    def optimize(self, swarmBest,minPos,maxPos):
+    def optimize(self, swarm, minPos, maxPos, state, reward):
+        if (reward < self.bestReward): #fitness function
+            self.bestPos = self.pos
+            self.bestEncodedPos = self.encodedPos
+            self.bestReward = reward
+
+            if (reward < swarm.gbestReward):
+                swarm.setBest(self.pos, self.encodedPos, reward)
+
         rp = random.uniform(0,1)
         rg = random.uniform(0,1)
+        self.encodedPos = state
+        #for i in range(0,len(self.velocity)):
+        self.velocity = round(inertiaW * self.velocity + pPhi * rp * (self.bestPos - self.pos) + gPhi * rg * (swarm.gbestPos - self.pos))
+        self.pos = self.pos + self.velocity
 
-        for i in range(0,len(self.velocity)):
-            self.velocity[i] = round(inertiaW * self.velocity[i] + pPhi * rp * (self.bestPos[i] - self.pos[i]) + gPhi * rg * (swarmBest[i] - self.pos[i]))
-            self.pos[i] = self.pos[i] + self.velocity[i]
+        while (self.pos > maxPos or self.pos < minPos):
+            rp = random.uniform(0, 1)
+            rg = random.uniform(0, 1)
+            oldVelocity = self.velocity
 
-            while (self.pos[i] > maxPos[i] or self.pos[i] < minPos[i]):
-                rp = random.uniform(0, 1)
-                rg = random.uniform(0, 1)
-                self.velocity[i] = round(inertiaW * self.velocity[i] + pPhi * rp * (
-                            self.bestPos[i] - self.pos[i]) + gPhi * rg * (swarmBest[i] - self.pos[i]))
-                self.pos[i] = round(self.pos[i] + self.velocity[i])
+            newVelocity = round(inertiaW * oldVelocity + pPhi * rp * (
+                        self.bestPos - self.pos) + gPhi * rg * (swarm.gbestPos - self.pos))
+            newPos = round(self.pos + newVelocity)
+            if (newPos >= minPos and newPos <= maxPos):
+                self.velocity = newVelocity
+                self.pos = round(self.pos + self.velocity)
+
 
 class Swarm():
-    def __init__(self, popsize, minGreen, maxGreen, startState,encodedPos):
+    def __init__(self, popsize, minGreen, maxGreen, startState, encodedPos, env):
         self.population = []
         self.gbestPos = None
+        self.gbestEncodedPos = None
         self.gbestReward = 0.0
 
         for i in range(popsize):
-            self.population.append(Particle(minGreen, maxGreen,startState,i,encodedPos)) # TODO: add Particle function call
+            self.population.append(Particle(startState,i,encodedPos, env))
 
     def encodePos(self,pos):
         arr = [0,0,0,0]
         arr[pos[0]] = 1
         return arr
+
+    def setBest(self, pos, encodedPos, reward):
+        self.gbestPos = pos
+        self.gbestReward = reward
+        self.gbestEncodedPos = encodedPos
 
 class QLPSOAgent:
 
@@ -72,6 +93,10 @@ class QLPSOAgent:
 
     def act(self):
         self.action = self.exploration.choose(self.q_table, self.state, self.action_space)
+        return self.action
+
+    def nextAct(self, nextState):
+        self.action = self.exploration.choose(self.q_table, nextState, self.action_space)
         return self.action
 
     def learn(self, next_state, reward, done=False):

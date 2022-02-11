@@ -136,8 +136,8 @@ class SumoEnvironment(gym.Env):
     def _start_simulation(self):
         sumo_cmd = [self._sumo_binary,
                      '-n', self._net,
-                     '-r', self._route,
-                     '--max-depart-delay', str(self.max_depart_delay), 
+                     '-a', self._route,
+                     '--max-depart-delay', str(self.max_depart_delay),
                      '--waiting-time-memory', '10000',
                      '--time-to-teleport', str(self.time_to_teleport)]
         if self.begin_time > 0:
@@ -158,6 +158,7 @@ class SumoEnvironment(gym.Env):
                 self.disp.start()
                 print("Virtual display started.")
 
+        print(sumo_cmd)
         if LIBSUMO:
             traci.start(sumo_cmd)
             self.sumo = traci
@@ -176,6 +177,7 @@ class SumoEnvironment(gym.Env):
     def start(self,filename):
         #traci.simulation.loadState(filename)
         traci.simulation.loadState(filename)
+        return traci
 
     def reset(self):
         if self.run != 0:

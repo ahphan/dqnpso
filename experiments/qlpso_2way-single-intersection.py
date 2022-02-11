@@ -20,7 +20,7 @@ if __name__ == '__main__':
 
     prs = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter,
                                   description="""Q-Learning Single-Intersection""")
-    prs.add_argument("-route", dest="route", type=str, default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\2way-single-intersection\single-intersection-vhvh.rou.xml', help="Route definition xml file.\n")
+    prs.add_argument("-route", dest="route", type=str, default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/2way-single-intersection/reducedNewFile.rou.xml', help="Route definition xml file.\n")
     prs.add_argument("-a", dest="alpha", type=float, default=0.1, required=False, help="Alpha learning rate.\n")
     prs.add_argument("-g", dest="gamma", type=float, default=0.99, required=False, help="Gamma discount rate.\n")
     prs.add_argument("-e", dest="epsilon", type=float, default=0.05, required=False, help="Epsilon.\n")
@@ -37,7 +37,7 @@ if __name__ == '__main__':
     experiment_time = datetime.now().strftime("%m%d%Y-%H%M%S")
     out_csv = 'outputs/2way-single-intersection/ql_msfc_' + experiment_time
 
-    env = SumoEnvironment(net_file=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\2way-single-intersection\single-intersection.net.xml',
+    env = SumoEnvironment(net_file=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/2way-single-intersection/single-intersection.net.xml',
                           route_file=args.route,
                           out_csv_name=out_csv,
                           use_gui=args.gui,
@@ -50,6 +50,7 @@ if __name__ == '__main__':
 
     minPos = [0, args.min_green]
     maxPos = [3, args.max_green]
+    swarmsize = 1
     for run in range(1, args.runs+1):
         initial_states = env.reset()
         ql_agents = {ts: QLPSOAgent(starting_state=env.encode(initial_states[ts], ts),
@@ -66,26 +67,38 @@ if __name__ == '__main__':
             ql_agents[agent_id].learn(next_state=env.encode(s[agent_id], agent_id), reward=r[agent_id])
 
         savedFile = env.save(-1)
-        swarm = Swarm(2, args.min_green, args.max_green, savedFile, initial_states['t'])
-        swarm.gbestPos = swarm.population[random.randint(0, 1)].pos
+        curState = {agent_id: env.encode(s[agent_id], agent_id) for agent_id in ql_agents.keys()}
+        swarm = Swarm(swarmsize, args.min_green, args.max_green, savedFile, curState['t'], env.traffic_signals)
+        swarm.gbestPos = swarm.population[random.randint(0, swarmsize-1)].pos
 
         done = {'__all__': False}
         infos = []
         flag = 0
+        step = 0
         while not done['__all__']:
             i = 0
+            print(step)
             for particle in swarm.population:
                 env.start(particle.savedState)
+                #env.traffic_signals = particle.env
                 for agent_id in ql_agents.keys():
+                    ql_agents[agent_id].state = particle.encodedPos
+                    print('Particle',i, 'performing action', particle.pos)
                     #ql_agents[agent_id].prevState = particle.encodedPos
-                    actions = {ts: ql_agents[ts].act() for ts in ql_agents.keys()}
-                    s, r, done, _ = env.step(action=actions)
+                    #actions = {ts: ql_agents[ts].act() for ts in ql_agents.keys()}
+                    #s, r, done, _ = env.step(action=actions)
+                    s, r, done, _ = env.step({"t": particle.pos})
                     ql_agents[agent_id].learn(next_state=env.encode(s[agent_id], agent_id), reward=r[agent_id])
+                    particle.optimize(swarm, 0, 3, s['t'], r['t']) #minVelocity, maxVelocity
                     #particle.encodedPos = s['t']
                     #particle.cumulativeReward += r['t']
+                    particle.encodedPos = env.encode(s[agent_id], agent_id)
                 particle.savedState = env.save(i)
+                particle.env = env.traffic_signals
+                #print('sim time =', particle.env['t'].sim_step)
                 i += 1
             flag = 1
+            step += 1
 
 
 
