@@ -169,20 +169,47 @@ class SumoEnvironment(gym.Env):
         if self.use_gui:
             self.sumo.gui.setSchema(traci.gui.DEFAULT_VIEW, "real world")                
 
-    def save(self,num):
-        filename = 'saved_state%s' % num
+    def save(self,path,num):
+        filename = path + 'saved_state%s' % num
         traci.simulation.saveState(filename)
+
+
         return filename
 
     def start(self,filename):
+
         #traci.simulation.loadState(filename)
         traci.simulation.loadState(filename)
+        #traci.trafficlight.setRedYellowGreenState('t',particle.env["phase"])
+        #traci.trafficlight.setPhaseDuration('t', particle.env["duration"])
+
+        #self.traffic_signals['t'].time_to_act = particle.env["time_to_act"]
+        # for tl_id in self.ts_ids:
+        #     #traci.trafficlight.setProgram(tl_id, f'{tl_id}-1')
+        #     traci.trafficlight.setPhase(tl_id, 2)
+        #for id in self.ts_ids:
+            #traci.trafficlight.setPhase(id,0)
         return traci
+
+    def close(self):
+        traci.simulation.close()
+
+    def getPhase(self):
+        #print(traci.trafficlight.getPhase('t'))
+        print(traci.trafficlight.getRedYellowGreenState('t'))
+
+        return [traci.trafficlight.getRedYellowGreenState('t'), traci.trafficlight.getPhaseDuration('t')]
+
+    def setRYGState(self,phase, ts):
+        traci.trafficlight.setRedYellowGreenState(ts,phase)
+
+    def getRYGState(self,ts):
+        return traci.trafficlight.getRedYellowGreenState(ts)
 
     def reset(self):
         if self.run != 0:
             self.close()
-            self.save_csv(self.out_csv_name, self.run)
+            #self.save_csv(self.out_csv_name, self.run)
         self.run += 1
         self.metrics = []
 
@@ -210,7 +237,29 @@ class SumoEnvironment(gym.Env):
         """
         return self.sumo.simulation.getTime()
 
-    def step(self, action):
+    def step(self, action, lastReward):
+        # No action, follow fixed TL defined in self.phases
+        if action is None or action == {}:
+            for _ in range(self.delta_time):
+                self._sumo_step()
+                #self._compute_step_info()
+
+        else:
+            self._apply_actions(action)
+            self._run_steps() # determines when to act?
+
+        observations = self._compute_observations()
+        rewards = self._compute_rewards_particles(lastReward)
+        #rewards = self._compute_rewards()
+        dones = self._compute_dones()
+        self._compute_info()
+
+        if self.single_agent:
+            return observations[self.ts_ids[0]], rewards[self.ts_ids[0]], dones['__all__'], {}
+        else:
+            return observations, rewards, dones, {}
+
+    def stepLocal(self, action):
         # No action, follow fixed TL defined in self.phases
         if action is None or action == {}:
             for _ in range(self.delta_time):
@@ -222,7 +271,7 @@ class SumoEnvironment(gym.Env):
             self._run_steps() # determines when to act?
 
         observations = self._compute_observations()
-        rewards = self._compute_rewards()
+        rewards = self._compute_rewards_localparticles()
         dones = self._compute_dones()
         self._compute_info()
 
@@ -270,6 +319,14 @@ class SumoEnvironment(gym.Env):
 
     def _compute_rewards(self):
         self.rewards.update({ts: self.traffic_signals[ts].compute_reward() for ts in self.ts_ids if self.traffic_signals[ts].time_to_act})
+        return {ts: self.rewards[ts] for ts in self.rewards.keys() if self.traffic_signals[ts].time_to_act}
+
+    def _compute_rewards_particles(self, lastReward):
+        self.rewards.update({ts: self.traffic_signals[ts].compute_reward_particle(lastReward) for ts in self.ts_ids if self.traffic_signals[ts].time_to_act})
+        return {ts: self.rewards[ts] for ts in self.rewards.keys() if self.traffic_signals[ts].time_to_act}
+
+    def _compute_rewards_localparticles(self):
+        self.rewards.update({ts: self.traffic_signals[ts].get_total_queued() for ts in self.ts_ids if self.traffic_signals[ts].time_to_act})
         return {ts: self.rewards[ts] for ts in self.rewards.keys() if self.traffic_signals[ts].time_to_act}
 
     @property
@@ -341,8 +398,10 @@ class SumoEnvironment(gym.Env):
         mean_speed = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1:]]
 
         # tuples are hashable and can be used as key in python dictionary
-        #return tuple([phase, min_green] + density_queue)
-        return tuple([phase, min_green] + mean_speed)
+        #return tuple(density_queue)
+        #[phase, min_green] +
+        return tuple([phase, min_green] + density_queue)
+
 
     def _discretize_density(self, density):
         return min(int(density*10), 9)

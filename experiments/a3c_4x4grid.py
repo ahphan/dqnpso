@@ -23,7 +23,7 @@ if __name__ == '__main__':
     register_env("4x4grid", lambda _: PettingZooEnv(sumo_rl.env(net_file='nets/4x4-Lucas/4x4.net.xml',
                                                     route_file='nets/4x4-Lucas/4x4c1c2c1c2.rou.xml',
                                                     out_csv_name='outputs/4x4grid/a3c',
-                                                    use_gui=False,
+                                                    use_gui=True,
                                                     num_seconds=80000,
                                                     max_depart_delay=0)))
 

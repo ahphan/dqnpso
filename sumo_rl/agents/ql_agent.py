@@ -1,7 +1,7 @@
 import numpy as np
 
 from sumo_rl.exploration.epsilon_greedy import EpsilonGreedy
-
+import random
 
 class QLAgent:
 
@@ -30,3 +30,10 @@ class QLAgent:
         self.q_table[s][a] = self.q_table[s][a] + self.alpha*(reward + self.gamma*max(self.q_table[s1]) - self.q_table[s][a])
         self.state = s1
         self.acc_reward += reward
+
+    def maxAction(self, state, maxAction):
+        if state not in self.q_table:
+            return random.randint(0,maxAction)
+        else:
+            return self.q_table[state].index(max(self.q_table[state])) #return best action
+

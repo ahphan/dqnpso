@@ -22,10 +22,10 @@ if __name__ == '__main__':
     decay = 1
     runs = 1
 
-    env = SumoEnvironment(net_file=r"C:\Users\ashle\PycharmProjects\dqnpso\nets\4x4-Lucas\4x4.net.xml",
-                          route_file=r"C:\Users\ashle\PycharmProjects\dqnpso\nets\4x4-Lucas\4x4c1c2c1c2.rou.xml",
-                          use_gui=False,
-                          num_seconds=80000,
+    env = SumoEnvironment(net_file=r"/nets/2intersection.net.xml",
+                          route_file=r"/nets/2intersectionedit.rou.xml",
+                          use_gui=True,
+                          num_seconds=2000,
                           min_green=5,
                           delta_time=5,
                           max_depart_delay=0)
@@ -39,16 +39,17 @@ if __name__ == '__main__':
                                  gamma=gamma,
                                  exploration_strategy=EpsilonGreedy(initial_epsilon=0.05, min_epsilon=0.005, decay=decay)) for ts in env.ts_ids}
         infos = []
+        last_reward = 0
         done = {'__all__': False}
         while not done['__all__']:
             actions = {ts: ql_agents[ts].act() for ts in ql_agents.keys()}
 
-            s, r, done, info = env.step(action=actions)
+            s, r, done, info = env.step(action=actions, lastReward= last_reward)
             
             for agent_id in s.keys():
                 ql_agents[agent_id].learn(next_state=env.encode(s[agent_id], agent_id), reward=r[agent_id])
-
-        env.save_csv('outputs/4x4/ql-test', run)
+        last_reward = r
+        env.save_csv('/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/2-intersection/ql-test', run)
         env.close()
 
 

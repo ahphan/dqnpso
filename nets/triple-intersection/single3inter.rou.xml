@@ -1,0 +1,11 @@
+<routes>
+    <flow id="flow_1" from="h12" to="h11" begin="0" end="5000" probability="0.1" departSpeed="max" departPos="base" departLane="best"/>
+    <flow id="flow_2" from="v12" to="v11" begin="0" end="5000" probability="0.1" departSpeed="max" departPos="base" departLane="best"/>
+    <flow id="flow_3" from="-v11" to="-v12" begin="0" end="5000" probability="0.1" departSpeed="max" departPos="base" departLane="best"/>
+    <flow id="flow_4" from="-h11" to="-h12" begin="0" end="5000" probability="0.1" departSpeed="max" departPos="base" departLane="best"/>
+    <flow id="flow_5" from="-h11" to="v11" begin="0" end="5000" probability="0.1" departSpeed="max" departPos="base" departLane="best"/>
+    <flow id="flow_6" from="-v11" to="-h12" begin="0" end="5000" probability="0.1" departSpeed="max" departPos="base" departLane="best"/>
+    <flow id="flow_7" from="h12" to="-v12" begin="0" end="5000" probability="0.1" departSpeed="max" departPos="base" departLane="best"/>
+    <flow id="flow_8" from="v12" to="h11" begin="0" end="5000" probability="0.1" departSpeed="max" departPos="base" departLane="best"/>
+
+</routes>

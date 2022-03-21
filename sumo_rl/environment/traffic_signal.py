@@ -122,13 +122,15 @@ class TrafficSignal:
     def compute_observation(self):
         phase_id = [1 if self.green_phase == i else 0 for i in range(self.num_green_phases)]  # one-hot encoding
         min_green = [0 if self.time_since_last_phase_change < self.min_green + self.yellow_time else 1]
-        #density = self.get_lanes_density()
-        #queue = self.get_lanes_queue()
-        meanSpeed = self._get_mean_speed()
+        density = self.get_lanes_density()
+        queue = self.get_lanes_queue()
+        #meanSpeed = self._get_mean_speed()
         waitingTime = self.get_waiting_time_per_lane()
-        #observation = np.array(phase_id + min_green + density + queue, dtype=np.float32)
-        observation = np.array(phase_id + min_green + meanSpeed + waitingTime, dtype=np.float32)
-
+        #print(waitingTime)
+        observation = np.array(phase_id + min_green + density + queue, dtype=np.float32)
+        #phase_id + queue +
+        #observation = np.array(waitingTime, dtype=np.float32)
+        print(observation)
         return observation
 
     def compute_reward(self):
@@ -151,6 +153,21 @@ class TrafficSignal:
         ts_wait = sum(self.get_waiting_time_per_lane()) / 100.0
         reward = self.last_measure - ts_wait
         self.last_measure = ts_wait
+        return reward
+
+    def compute_reward_particle(self, last_reward):
+        waittime = self.get_waiting_time_per_lane()
+        if len(self._get_veh_list()) == 0:
+            ts_wait = 0
+        else:
+            ts_wait = sum(waittime)/ 100.0
+            #ts_wait = sum(waittime)
+        #print(last_reward, "...", ts_wait)
+        reward = abs(last_reward) - ts_wait
+        #reward = -ts_wait + last_reward
+        #reward = -ts_wait
+        #print("total queued = ", len(self._get_veh_list()))
+        print(reward)
         return reward
 
     def _waiting_time_reward2(self):
@@ -176,8 +193,10 @@ class TrafficSignal:
 
     def get_waiting_time_per_lane(self):
         wait_time_per_lane = []
+        totalVehicles = 0
         for lane in self.lanes:
             veh_list = self.sumo.lane.getLastStepVehicleIDs(lane)
+            totalVehicles += len(veh_list)
             wait_time = 0.0
             for veh in veh_list:
                 veh_lane = self.sumo.vehicle.getLaneID(veh)
@@ -186,6 +205,7 @@ class TrafficSignal:
                     self.env.vehicles[veh] = {veh_lane: acc}
                 else:
                     self.env.vehicles[veh][veh_lane] = acc - sum([self.env.vehicles[veh][lane] for lane in self.env.vehicles[veh].keys() if lane != veh_lane])
+                #print(self.env.vehicles[veh][veh_lane])
                 wait_time += self.env.vehicles[veh][veh_lane]
             wait_time_per_lane.append(wait_time)
         return wait_time_per_lane
@@ -221,7 +241,7 @@ class TrafficSignal:
         return [min(1, self.sumo.lane.getLastStepHaltingNumber(lane) / (self.lanes_lenght[lane] / vehicle_size_min_gap)) for lane in self.lanes]
     
     def get_total_queued(self):
-        return sum([self.sumo.lane.getLastStepHaltingNumber(lane) for lane in self.lanes])
+        return -sum([self.sumo.lane.getLastStepHaltingNumber(lane) for lane in self.lanes])
 
     def _get_veh_list(self):
         veh_list = []
