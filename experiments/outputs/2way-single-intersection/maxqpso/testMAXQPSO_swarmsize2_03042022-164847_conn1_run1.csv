@@ -1,0 +1,4 @@
+step_time,reward,another reward,total stopped vehicles,total wait time (s),average speed (mph),fuel consumption (mpg)
+5.0,,0.0,0,0.0,29.08271172823047,6.79170642625012
+10.0,,0.0,0,0.0,27.161815603814464,0.0
+15.0,,-0.03,-1,3.0,25.00643055002325,1.8019727599252051
