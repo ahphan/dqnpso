@@ -175,10 +175,12 @@ class QLPSOAgent:
         self.state = s1
         self.acc_reward += reward
 
-    def maxAction(self, state, maxAction):
+    def maxAction(self, state, maxAction, count):
         if state not in self.q_table:
+            count[0] += 1
             return random.randint(0,maxAction)
         else:
+            count[1] += 1
             return max(self.q_table[state]) #return best action
 
 # import numpy as np

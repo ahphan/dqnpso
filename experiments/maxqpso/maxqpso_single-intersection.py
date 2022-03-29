@@ -21,7 +21,12 @@ if __name__ == '__main__':
 
     prs = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter,
                                   description="""Q-Learning Single-Intersection""")
-    prs.add_argument("-route", dest="route", type=str, default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3interconv.rou.xml', help="Route definition xml file.\n")
+    prs.add_argument("-route", dest="route", type=str,
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\single3interconv.rou.xml',
+                     help="Route definition xml file.\n")
+    prs.add_argument("-net", dest="net", type=str,
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\single3inter.net.xml',
+                     help="Net definition xml file.\n")
     prs.add_argument("-a", dest="alpha", type=float, default=0.1, required=False, help="Alpha learning rate.\n")
     prs.add_argument("-g", dest="gamma", type=float, default=0.99, required=False, help="Gamma discount rate.\n")
     prs.add_argument("-e", dest="epsilon", type=float, default=0.05, required=False, help="Epsilon.\n")
@@ -31,13 +36,13 @@ if __name__ == '__main__':
     prs.add_argument("-maxgreen", dest="max_green", type=int, default=30, required=False, help="Maximum green time.\n")
     prs.add_argument("-gui", action="store_true", default=True, help="Run with visualization on SUMO.\n")
     prs.add_argument("-fixed", action="store_true", default=False, help="Run with fixed timing traffic signals.\n")
-    prs.add_argument("-s", dest="seconds", type=int, default=1000, required=False, help="Number of simulation seconds.\n")
+    prs.add_argument("-s", dest="seconds", type=int, default=100, required=False, help="Number of simulation seconds.\n")
     prs.add_argument("-r", dest="reward", type=str, default='wait', required=False, help="Reward function: [-r queue] for average queue reward or [-r wait] for waiting time reward.\n")
     prs.add_argument("-runs", dest="runs", type=int, default=1, help="Number of runs.\n")
     args = prs.parse_args()
     experiment_time = datetime.now().strftime("%m%d%Y-%H%M%S")
 
-    env = SumoEnvironment(net_file=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3inter.net.xml',
+    env = SumoEnvironment(net_file=args.net,
                           route_file=args.route,
                           #out_csv_name=out_csv,
                           use_gui=args.gui,
@@ -50,8 +55,9 @@ if __name__ == '__main__':
     minPos = [0, args.min_green]
     maxPos = [3, args.max_green]
     swarmsize = 2
-    maxAction = 1
+    maxAction = 3
     totalSwarmSteps = 5
+    path = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\maxqpso\q'
     for run in range(1, args.runs+1):
         initial_states = env.reset()
         mAgent = {ts: MAXQPSOAgent(starting_state=env.encode(initial_states[ts], ts),
@@ -67,18 +73,18 @@ if __name__ == '__main__':
             for i in range(len(env.traffic_signals[str(j)].all_phases)):
                 phases[str(j)].append(env.traffic_signals[str(j)].all_phases[i].state)
 
-        for agent_id in mAgent.keys():
+        for agent_id in env.ts_ids:
             mAgent[agent_id].action = {ts: random.randint(0,maxAction+1) for ts in mAgent.keys()}
             s, r, done, _ = env.step(action=mAgent[agent_id].action,lastReward = 0)
-            for ts in mAgent.keys():
+            for ts in env.ts_ids:
                 mAgent[agent_id].rsum += r[ts]
                 mAgent[agent_id].lastReward = r[ts]
                 mAgent[agent_id].learnV(env.encode(s[ts],ts),r[ts],ts)
                 mAgent[agent_id].V_copy = mAgent[agent_id].V.copy()
             mAgent[agent_id].next_action_time = copy.deepcopy(env.traffic_signals[agent_id].next_action_time)
-            mAgent[agent_id].phase = copy.deepcopy(phases[env.traffic_signals[agent_id].green_phase])
+            mAgent[agent_id].phase = copy.deepcopy(phases[ts][env.traffic_signals[agent_id].green_phase])
             mAgent[agent_id].phaseIndex = copy.deepcopy(env.traffic_signals[agent_id].green_phase)
-        savedFile = env.save(-1)
+        savedFile = env.save(path,-1)
         mAgent[agent_id].state = env.encode(s[agent_id], agent_id)
         mAgent[agent_id].savedState = savedFile
 
@@ -97,7 +103,7 @@ if __name__ == '__main__':
             i = 7  # set to root
         mAgent.done = mAgent.done
         if mAgent.is_primitive(i):
-            s, r, done, _ = env.step({"t": i}, lastReward)  # reward from previous particle is being used to calc r
+            s, r, done, _ = env.step({"0": i}, lastReward)  # reward from previous particle is being used to calc r
             for ts in env.ts_ids:
                 mAgent.rsum += r[ts]
                 mAgent.learnV(env.encode(s[ts],ts),r[ts],ts)
@@ -117,13 +123,13 @@ if __name__ == '__main__':
                     for step in range(0, totalSwarmSteps):
                         for particle in swarm.population:
                             env.start(particle.savedState)
-                            env.traffic_signals['0'].next_action_time = particle.env["next_action_time"]
-                            env.traffic_signals['0'].green_phase = phases.index(particle.env["phase"])
+                            env.traffic_signals['0'].next_action_time = particle.env['0']['next_action_time']
+                            env.traffic_signals['0'].green_phase = phases['0'].index(particle.env['0']['phase'])
                             env.traffic_signals['0'].time_since_last_phase_change = 20
                         # env.traffic_signals = particle.env
 
                             mAgent.state = particle.encodedPos
-                            env.setRYGState(particle.env["phase"],'0')
+                            env.setRYGState(particle.env['0']['phase'],'0')
                             gindex = particle.pos.index(max(particle.pos))
                             a = mAgent.graph[i][gindex]
                             #particle.velocity[a] += 0.2
@@ -146,7 +152,7 @@ if __name__ == '__main__':
                                 particle.encodedPos = env.encode(s['0'], '0')
                             else:
                                 particle.encodedPos = s
-                            particle.savedState = env.save(particle.ID)
+                            particle.savedState = env.save(path,particle.ID)
                             particle.lastReward = r
                             particle.env["phase"] = copy.deepcopy(env.getRYGState('0'))
                             particle.env["next_action_time"] = copy.deepcopy(env.traffic_signals['0'].next_action_time)
@@ -204,7 +210,7 @@ if __name__ == '__main__':
                             mAgent.state = env.encode(s['0'],'0')
                         else:
                             mAgent.state = s
-                        mAgent.savedState = env.save(-1)
+                        mAgent.savedState = env.save(path,-1)
                         mAgent.next_action_time = copy.deepcopy(env.traffic_signals['0'].next_action_time)
                         mAgent.phase = copy.deepcopy(phases[env.traffic_signals['0'].green_phase])
                         mAgent.phaseIndex = copy.deepcopy(env.traffic_signals['0'].green_phase)

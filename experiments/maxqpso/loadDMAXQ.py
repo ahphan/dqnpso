@@ -21,9 +21,9 @@ EPS_START = 0.9  # e-greedy threshold start value
 EPS_END = 0.05  # e-greedy threshold end value
 EPS_DECAY = 200  # e-greedy threshold decay
 GAMMA = 0.8  # Q-learning discount factor
-LR = 0.01  # NN optimizer learning rate
-HIDDEN_LAYER = 256  # NN hidden layer size
-BATCH_SIZE = 24  # Q-learning batch size
+LR = 0.001  # NN optimizer learning rate
+HIDDEN_LAYER = 128  # NN hidden layer size
+BATCH_SIZE = 64  # Q-learning batch size
 
 if 'SUMO_HOME' in os.environ:
     tools = os.path.join(os.environ['SUMO_HOME'], 'tools')
@@ -41,10 +41,10 @@ if __name__ == '__main__':
     prs = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter,
                                   description="""Q-Learning Single-Intersection""")
     prs.add_argument("-route", dest="route", type=str,
-                     default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3interconv.rou.xml',
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\50003inter.rou.xml',
                      help="Route definition xml file.\n")
     prs.add_argument("-net", dest="net", type=str,
-                     default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3inter.net.xml',
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\3intersection.net.xml',
                      help="Net definition xml file.\n")
     prs.add_argument("-a", dest="alpha", type=float, default=0.1, required=False, help="Alpha learning rate.\n")
     prs.add_argument("-g", dest="gamma", type=float, default=0.99, required=False, help="Gamma discount rate.\n")
@@ -65,19 +65,26 @@ if __name__ == '__main__':
     if (args.fixed):
         out_csv = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/2way-single-intersection/fixedtest_' + experiment_time
     else:
-        out_csv = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/3-intersection/maxqpso/deepqlearningtest_' + experiment_time
+        out_csv = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\outputs\3-intersection\maxqpso\reload-deepmaxqtest_' + experiment_time
 
 
     # %% DQN NETWORK ARCHITECTURE
+
+
 class Network(nn.Module):
     def __init__(self):
         nn.Module.__init__(self)
-        self.l1 = nn.Linear(20, HIDDEN_LAYER)
+        self.l1 = nn.Linear(8, HIDDEN_LAYER)
         self.l2 = nn.Linear(HIDDEN_LAYER, 4)
+        # self.l3 = nn.Linear(128, 4)
+        # self.l1 = nn.Linear(20, HID
+        # self.l2 = nn.Linear(HIDDEN_
 
     def forward(self, x):
-        x = F.relu(self.l1(x))
+        x = F.sigmoid(self.l1(x))
         x = self.l2(x)
+        x = F.softmax(x)
+        # x = self.l3(x)
         return x
 
 
@@ -86,7 +93,7 @@ def select_best(state):
                                                                                              1)  # %% TRAIN THE MODEL
 
 
-PATH = '/Users/ashleyphan/PycharmProjects/psosumo/trainedAgents/3-intersection/maxqpso/dmaxqlearning1000steps_03202022-024927.pt'
+PATH = r'C:\Users\ashle\PycharmProjects\dqnpso\trainedAgents\3-intersection\maxqpso\dmaxqlearning3000steps_03202022-222103.pt'
 model = torch.load(PATH)
 model.eval()
 

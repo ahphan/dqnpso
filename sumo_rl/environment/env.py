@@ -153,12 +153,12 @@ class SumoEnvironment(gym.Env):
             if self.virtual_display is not None:
                 sumo_cmd.extend(['--window-size', f'{self.virtual_display[0]},{self.virtual_display[1]}'])
                 from pyvirtualdisplay.smartdisplay import SmartDisplay
-                print("Creating a virtual display.")
+                #print("Creating a virtual display.")
                 self.disp = SmartDisplay(size=self.virtual_display)
                 self.disp.start()
-                print("Virtual display started.")
+                #print("Virtual display started.")
 
-        print(sumo_cmd)
+        #print(sumo_cmd)
         if LIBSUMO:
             traci.start(sumo_cmd)
             self.sumo = traci
@@ -196,7 +196,7 @@ class SumoEnvironment(gym.Env):
 
     def getPhase(self):
         #print(traci.trafficlight.getPhase('t'))
-        print(traci.trafficlight.getRedYellowGreenState('t'))
+        #print(traci.trafficlight.getRedYellowGreenState('t'))
 
         return [traci.trafficlight.getRedYellowGreenState('t'), traci.trafficlight.getPhaseDuration('t')]
 
@@ -250,6 +250,7 @@ class SumoEnvironment(gym.Env):
 
         observations = self._compute_observations()
         rewards = self._compute_rewards_particles(lastReward)
+        #rewards = self._compute_rewards_localparticles(lastReward)
         #rewards = self._compute_rewards()
         dones = self._compute_dones()
         self._compute_info()
@@ -271,7 +272,7 @@ class SumoEnvironment(gym.Env):
             self._run_steps() # determines when to act?
 
         observations = self._compute_observations()
-        rewards = self._compute_rewards_localparticles()
+        rewards = self._compute_rewards()
         dones = self._compute_dones()
         self._compute_info()
 
@@ -318,15 +319,15 @@ class SumoEnvironment(gym.Env):
         return {ts: self.observations[ts].copy() for ts in self.observations.keys() if self.traffic_signals[ts].time_to_act}
 
     def _compute_rewards(self):
-        self.rewards.update({ts: self.traffic_signals[ts].compute_reward() for ts in self.ts_ids if self.traffic_signals[ts].time_to_act})
-        return {ts: self.rewards[ts] for ts in self.rewards.keys() if self.traffic_signals[ts].time_to_act}
+        self.rewards.update({ts: self.traffic_signals[ts].compute_reward() for ts in self.ts_ids})
+        return {ts: self.rewards[ts] for ts in self.rewards.keys()}
 
     def _compute_rewards_particles(self, lastReward):
         self.rewards.update({ts: self.traffic_signals[ts].compute_reward_particle(lastReward) for ts in self.ts_ids if self.traffic_signals[ts].time_to_act})
         return {ts: self.rewards[ts] for ts in self.rewards.keys() if self.traffic_signals[ts].time_to_act}
 
     def _compute_rewards_localparticles(self):
-        self.rewards.update({ts: self.traffic_signals[ts].get_total_queued() for ts in self.ts_ids if self.traffic_signals[ts].time_to_act})
+        self.rewards.update({ts: self.traffic_signals[ts].queue_average_reward() for ts in self.ts_ids if self.traffic_signals[ts].time_to_act})
         return {ts: self.rewards[ts] for ts in self.rewards.keys() if self.traffic_signals[ts].time_to_act}
 
     @property
@@ -392,16 +393,25 @@ class SumoEnvironment(gym.Env):
     # Below functions are for discrete state space
 
     def encode(self, state, ts_id):
-        phase = int(np.where(state[:self.traffic_signals[ts_id].num_green_phases] == 1)[0])
-        min_green = state[self.traffic_signals[ts_id].num_green_phases]
-        density_queue = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1:]]
-        mean_speed = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1:]]
+        #phase = int(np.where(state[:self.traffic_signals[ts_id].num_green_phases] == 1)[0])
+        #min_green = state[self.traffic_signals[ts_id].num_green_phases]
+        #density_queue = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1:]]
+        #mean_speed = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1:]]
 
         # tuples are hashable and can be used as key in python dictionary
-        #return tuple(density_queue)
+        #return tuple([phase, min_green] + density_queue)
         #[phase, min_green] +
-        return tuple([phase, min_green] + density_queue)
+        out = []
+        for i in range(0,len(state)):
+            out.append(int(state[i]/1000))
+        #print(out)
+        return tuple(out)
 
+    def _discretize_waittime(self, waittime):
+        if waittime < 100:
+            return waittime/10
+        else:
+            return waittime/100
 
     def _discretize_density(self, density):
         return min(int(density*10), 9)

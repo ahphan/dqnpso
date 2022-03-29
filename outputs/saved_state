@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2022-02-09 21:37:59 by Eclipse SUMO GUI Version 1.12.0
+<configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+
+    <input>
+        <net-file value="C:\Users\ashle\PycharmProjects\dqnpso\nets\2way-single-intersection\single-intersection.net.xml"/>
+        <route-files value="C:\Users\ashle\PycharmProjects\dqnpso\nets\2way-single-intersection\single-intersection-vhvh.rou.xml"/>
+    </input>
+
+    <processing>
+        <time-to-teleport value="-1"/>
+        <waiting-time-memory value="10000"/>
+        <max-depart-delay value="100000"/>
+    </processing>
+
+    <report>
+        <no-warnings value="true"/>
+    </report>
+
+    <traci_server>
+        <remote-port value="51776"/>
+    </traci_server>
+
+    <random_number>
+        <random value="true"/>
+    </random_number>
+
+    <gui_only>
+        <quit-on-end value="true"/>
+        <start value="true"/>
+    </gui_only>
+
+</configuration>
+-->
+
+<snapshot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/state_file.xsd" version="1.12.0" time="0.00" type="micro">
+    <route id="route_en" state="1" edges="e_t t_n"/>
+    <route id="route_es" state="1" edges="e_t t_s"/>
+    <route id="route_ew" state="1" edges="e_t t_w"/>
+    <route id="route_ne" state="1" edges="n_t t_e"/>
+    <route id="route_ns" state="1" edges="n_t t_s"/>
+    <route id="route_nw" state="1" edges="n_t t_w"/>
+    <route id="route_se" state="1" edges="s_t t_e"/>
+    <route id="route_sn" state="1" edges="s_t t_n"/>
+    <route id="route_sw" state="1" edges="s_t t_w"/>
+    <route id="route_we" state="1" edges="w_t t_e"/>
+    <route id="route_wn" state="1" edges="w_t t_n"/>
+    <route id="route_ws" state="1" edges="w_t t_s"/>
+    <flowState id="flow_ns" index="0"/>
+    <flowState id="flow_nw" index="0"/>
+    <flowState id="flow_ne" index="0"/>
+    <flowState id="flow_sw" index="0"/>
+    <flowState id="flow_sn" index="0"/>
+    <flowState id="flow_se" index="0"/>
+    <flowState id="flow_en" index="0"/>
+    <flowState id="flow_ew" index="0"/>
+    <flowState id="flow_es" index="0"/>
+    <flowState id="flow_wn" index="0"/>
+    <flowState id="flow_we" index="0"/>
+    <flowState id="flow_ws" index="0"/>
+    <flowState id="flow_ns2" index="0"/>
+    <delay number="0" begin="0" end="0" depart="0.00" time="0.00"/>
+    <vType id="DEFAULT_VEHTYPE"/>
+    <tlLogic id="t" programID="0" phase="0" duration="27000"/>
+    <tlLogic id="t" programID="online" phase="0" duration="0"/>
+</snapshot>

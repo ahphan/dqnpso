@@ -22,7 +22,12 @@ if __name__ == '__main__':
 
     prs = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter,
                                   description="""Q-Learning Single-Intersection""")
-    prs.add_argument("-route", dest="route", type=str, default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/50003inter.rou.xml', help="Route definition xml file.\n")
+    prs.add_argument("-route", dest="route", type=str,
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\single3interconv.rou.xml',
+                     help="Route definition xml file.\n")
+    prs.add_argument("-net", dest="net", type=str,
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\single3inter.net.xml',
+                     help="Net definition xml file.\n")
     prs.add_argument("-a", dest="alpha", type=float, default=0.1, required=False, help="Alpha learning rate.\n")
     prs.add_argument("-g", dest="gamma", type=float, default=0.99, required=False, help="Gamma discount rate.\n")
     prs.add_argument("-e", dest="epsilon", type=float, default=0.05, required=False, help="Epsilon.\n")
@@ -39,7 +44,7 @@ if __name__ == '__main__':
     experiment_time = datetime.now().strftime("%m%d%Y-%H%M%S")
 
     maxAct = 3
-    env = SumoEnvironment(net_file=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/3intersection.net.xml',
+    env = SumoEnvironment(net_file=args.net,
                           route_file=args.route,
                           #out_csv_name=out_csv,
                           use_gui=args.gui,
@@ -68,16 +73,16 @@ if __name__ == '__main__':
             actions = {ts: ql_agents[ts].act() for ts in ql_agents.keys()}
             s, r, done, _ = env.step(action=actions,lastReward = 0)
             ql_agents[agent_id].learn(next_state=env.encode(s[agent_id], agent_id), reward=r[agent_id])
-
-        savedFile = env.save(-1)
+        path = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\maxqpso\m'
+        savedFile = env.save(path,-1)
         curState = {agent_id: env.encode(s[agent_id], agent_id) for agent_id in ql_agents.keys()}
         for agent_id in ql_agents.keys():
             swarm = Swarm(swarmsize, args.min_green, args.max_green, savedFile, curState[agent_id], env, maxAction, agent_id)
             swarm.gbestPos = swarm.population[random.randint(0, swarmsize-1)].pos
 
         phases = []
-        for i in range(len(env.traffic_signals['t'].all_phases)):
-            phases.append(env.traffic_signals['t'].all_phases[i].state)
+        for i in range(len(env.traffic_signals['0'].all_phases)):
+            phases.append(env.traffic_signals['0'].all_phases[i].state)
         done = {'__all__': False}
         infos = []
         flag = 0
@@ -91,64 +96,64 @@ if __name__ == '__main__':
             for particle in swarm.population:
 
                 env.start(particle.savedState)
-                env.traffic_signals['t'].green_phase = phases.index(particle.env["phase"])
-                env.traffic_signals['t'].time_since_last_phase_change = 20
+                env.traffic_signals['0'].green_phase = phases.index(particle.env["phase"])
+                env.traffic_signals['0'].time_since_last_phase_change = 20
                 #env.traffic_signals = particle.env
                 for agent_id in ql_agents.keys():
                     ql_agents[agent_id].state = particle.encodedPos
-                    env.setRYGState(particle.env["phase"])
+                    env.setRYGState(particle.env["phase"],'0')
 
-                    env.traffic_signals['t'].next_action_time = particle.env["next_action_time"]
-                    #print("Particle ", i, " Sim step: ", env.traffic_signals['t'].env.sim_step,
-                          #"next_action_time: ", env.traffic_signals['t'].next_action_time,
-                          #"time_to_act: ", env.traffic_signals['t'].time_to_act,
-                          #"time since last phase change: ", env.traffic_signals['t'].time_since_last_phase_change)
+                    env.traffic_signals['0'].next_action_time = particle.env["next_action_time"]
+                    #print("Particle ", i, " Sim step: ", env.traffic_signals['0'].env.sim_step,
+                          #"next_action_time: ", env.traffic_signals['0'].next_action_time,
+                          #"time_to_act: ", env.traffic_signals['0'].time_to_act,
+                          #"time since last phase change: ", env.traffic_signals['0'].time_since_last_phase_change)
                     #env.getPhase()
 
                     # print('Particle', i, 'performing action', particle.pos)
                     # s, r, done, _ = env.step({"t": particle.pos})
-                    localSwarm = Swarm(2, args.min_green, args.max_green, savedFile, ql_agents[agent_id].state, env, maxAction)
+                    localSwarm = Swarm(2, args.min_green, args.max_green, savedFile, ql_agents[agent_id].state, env, maxAction, '0')
 
                     localBest = -1
                     localBestReward = None
                     for localParticle in localSwarm.population:
                         for agent_id in ql_agents.keys():
                             ql_agents[agent_id].state = particle.encodedPos
-                            env.setRYGState(particle.env["phase"])
+                            env.setRYGState(particle.env["phase"],'0')
 
                         action = localParticle.pos.index(max(localParticle.pos))
-                        s, r, done, _ = env.stepLocal({"t": action})  # reward from previous particle is being used to calc r
+                        s, r, done, _ = env.stepLocal({"0": action})  # reward from previous particle is being used to calc r
                         #ql_agents[agent_id].learn(next_state=env.encode(s[agent_id], agent_id), reward=r[agent_id])
-                        if localBestReward == None or r['t'] > localBestReward:
+                        if localBestReward == None or r['0'] > localBestReward:
                             localBest = action
-                            localBestReward = r['t']
+                            localBestReward = r['0']
 
-                        env.traffic_signals['t'].next_action_time = particle.env["next_action_time"]
+                        env.traffic_signals['0'].next_action_time = particle.env["next_action_time"]
                         env.start(particle.savedState)
-                        env.traffic_signals['t'].green_phase = phases.index(particle.env["phase"])
-                        env.traffic_signals['t'].time_since_last_phase_change = 20
+                        env.traffic_signals['0'].green_phase = phases.index(particle.env["phase"])
+                        env.traffic_signals['0'].time_since_last_phase_change = 20
 
                     inertiaW = 0.5 - ((0.5 - 0.1) / 1200) * env.sim_step
                     print(inertiaW)
                     action = round(inertiaW * particle.pos.index(max(particle.pos)) + (1-inertiaW) * localBest)
                     particle.velocity[action] += 0.2
-                    s, r, done, _ = env.step({"t": action}, particle.lastReward) # reward from previous particle is being used to calc r
+                    s, r, done, _ = env.step({0: action}, particle.lastReward) # reward from previous particle is being used to calc r
                     print('Particle', i, 'performing action', action, "received a reward = ", r)
                     #s, r, done, _ = env.step({"t": particle.pos})
                     ql_agents[agent_id].learn(next_state=env.encode(s[agent_id], agent_id), reward=r[agent_id])
-                    particle.optimize(swarm, 0, 1, s['t'], r['t'], env.sim_step, maxAction) #minVelocity, maxVelocity
+                    particle.optimize(swarm, 0, 1, s['0'], r['0'], env.sim_step, maxAction) #minVelocity, maxVelocity
                     particle.encodedPos = env.encode(s[agent_id], agent_id)
-                particle.savedState = env.save(i)
-                particle.lastReward = r['t']
-                #print("Particle ", i, " Sim step: ", env.traffic_signals['t'].env.sim_step, "next_action_time: ", env.traffic_signals['t'].next_action_time, "time_to_act: ", env.traffic_signals['t'].time_to_act)
+                particle.savedState = env.save(path,i)
+                particle.lastReward = r['0']
+                #print("Particle ", i, " Sim step: ", env.traffic_signals['0'].env.sim_step, "next_action_time: ", env.traffic_signals['0'].next_action_time, "time_to_act: ", env.traffic_signals['0'].time_to_act)
                 #env.getPhase()
                 particle.env["phase"] = copy.deepcopy(env.getRYGState())
-                particle.env["next_action_time"] = copy.deepcopy(env.traffic_signals['t'].next_action_time)
-                particle.env["green_phase"] = env.traffic_signals['t'].green_phase
-                #particle.env["time_since_last_phase_change"] = copy.deepcopy(env.traffic_signals['t'].time_since_last_phase_change) - 5
+                particle.env["next_action_time"] = copy.deepcopy(env.traffic_signals['0'].next_action_time)
+                particle.env["green_phase"] = env.traffic_signals['0'].green_phase
+                #particle.env["time_since_last_phase_change"] = copy.deepcopy(env.traffic_signals['0'].time_since_last_phase_change) - 5
 
                 #particle.env = env.traffic_signals
-                #print('sim time =', particle.env['t'].sim_step)
+                #print('sim time =', particle.env['0'].sim_step)
                 i += 1
 
             if (env.sim_step % 5) == 0:
@@ -168,14 +173,14 @@ if __name__ == '__main__':
 
             flag = 1
             step += 1
-        output = '/Users/ashleyphan/PycharmProjects/psosumo/trainedAgents/3-intersection/qlpso/qlpso_' + experiment_time + '.pkl'
+        output = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\outputs\3-intersection\qlpso\qlpso_' + experiment_time + '.pkl'
         open(output, "x")
         #os.makedirs(os.path.dirname(output))
         with open(output, 'wb') as f:
             pickle.dump(ql_agents, f)
         env.close()
-        out_csv = 'outputs/3-intersection/qlpso/testQLPSO_' + 'swarmsize' + str(swarmsize) + '_' + experiment_time
-        testEnv = SumoEnvironment(net_file=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/3intersection.net.xml',
+        out_csv = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\outputs\3-intersection\qlpso\testQLPSO_' + 'swarmsize' + str(swarmsize) + '_' + experiment_time
+        testEnv = SumoEnvironment(net_file=args.net,
                                   route_file=args.route,
                                   out_csv_name=out_csv,
                                   use_gui=args.gui,
@@ -187,12 +192,12 @@ if __name__ == '__main__':
 
         done = {'__all__': False}
         initial_states = testEnv.reset()
-        ql_agents['t'].state = initial_states
-        s = ql_agents['t'].state
+        ql_agents['0'].state = initial_states
+        s = ql_agents['0'].state
         last_reward = 0
         while not done["__all__"]:
-            s, r, done, _ = testEnv.step({'t':ql_agents['t'].maxAction(testEnv.encode(s['t'],'t'),maxAct)},last_reward)
-            last_reward = r['t']
+            s, r, done, _ = testEnv.step({'0':ql_agents['0'].maxAction(testEnv.encode(s['0'],'0'),maxAct)},last_reward)
+            last_reward = r['0']
         testEnv.save_csv(out_csv, run)
         testEnv.close()
 

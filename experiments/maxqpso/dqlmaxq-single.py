@@ -7,7 +7,7 @@ import torch.optim as optim
 from torch.autograd import Variable
 import torch.nn.functional as F
 import matplotlib.pyplot as plt
-
+import numpy as np
 import argparse
 import os
 import copy
@@ -22,9 +22,10 @@ EPS_END = 0.05  # e-greedy threshold end value
 EPS_DECAY = 200  # e-greedy threshold decay
 GAMMA = 0.8  # Q-learning discount factor
 LR = 0.001  # NN optimizer learning rate
-HIDDEN_LAYER = 248  # NN hidden layer size
-BATCH_SIZE = 64  # Q-learning batch size
-
+HIDDEN_LAYER = 128  # NN hidden layer size
+BATCH_SIZE = 32  # Q-learning batch size
+mainSteps = 20
+MAXQSTEPS = 40
 if 'SUMO_HOME' in os.environ:
     tools = os.path.join(os.environ['SUMO_HOME'], 'tools')
     sys.path.append(tools)
@@ -40,9 +41,11 @@ if __name__ == '__main__':
 
     prs = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter,
                                   description="""Q-Learning Single-Intersection""")
-    prs.add_argument("-route", dest="route", type=str, default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3interconv.rou.xml', help="Route definition xml file.\n")
+    prs.add_argument("-route", dest="route", type=str,
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\3interconv.rou.xml',
+                     help="Route definition xml file.\n")
     prs.add_argument("-net", dest="net", type=str,
-                     default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3inter.net.xml',
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\3intersection.net.xml',
                      help="Net definition xml file.\n")
     prs.add_argument("-a", dest="alpha", type=float, default=0.1, required=False, help="Alpha learning rate.\n")
     prs.add_argument("-g", dest="gamma", type=float, default=0.99, required=False, help="Gamma discount rate.\n")
@@ -61,7 +64,7 @@ if __name__ == '__main__':
     if (args.fixed):
         out_csv = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/2way-single-intersection/fixedtest_' + experiment_time
     else:
-        out_csv = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/3-intersection/maxqpso/deepmaxqtest_' + experiment_time
+        out_csv = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\outputs\3-intersection\maxqpso\5000.0-3-inter-DEEPmaxqtest_' + experiment_time
 
     env = SumoEnvironment(net_file=args.net,
                           route_file=args.route,
@@ -76,21 +79,22 @@ if __name__ == '__main__':
 
 
     # %% DQN NETWORK ARCHITECTURE
+
     class Network(nn.Module):
         def __init__(self):
             nn.Module.__init__(self)
-            self.l1 = nn.Linear(12, 6)
-            self.l2 = nn.Linear(6, 4)
-            #self.l3 = nn.Linear(7, 4)
-            # self.l1 = nn.Linear(20, HIDDEN_LAYER)
-            # self.l2 = nn.Linear(HIDDEN_LAYER, 4)
-        def forward(self, x):
-            x = F.relu(self.l1(x))
-            x = self.l2(x)
-            #x = F.relu(x)
-            #x = self.l3(x)
-            return x
+            self.l1 = nn.Linear(8, HIDDEN_LAYER)
+            self.l2 = nn.Linear(HIDDEN_LAYER, 4)
+            # self.l3 = nn.Linear(128, 4)
+            # self.l1 = nn.Linear(20, HID
+            # self.l2 = nn.Linear(HIDDEN_
 
+        def forward(self, x):
+            x = F.sigmoid(self.l1(x))
+            x = self.l2(x)
+            x = F.softmax(x)
+            # x = self.l3(x)
+            return x
 
     model = Network()
     optimizer = optim.Adam(model.parameters(), LR)
@@ -111,7 +115,7 @@ if __name__ == '__main__':
             phases[ts].append(env.traffic_signals[ts].all_phases[i].state)
 
     s, r, done, _ = env.step(action= mAgent.action, lastReward=0)
-    path = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/maxqpso/'
+    path = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\maxqpso\m'
     mAgent.savedFile = env.save(path,-1)
     mainFile = env.save(path,0)
     mainStates = {}
@@ -162,7 +166,7 @@ if __name__ == '__main__':
             return [1, r, next_state, done['__all__']]
         elif i <= mAgent.root:
             count = 0
-            while not mAgent.is_terminal(i, mAgent.done) and count < 6:
+            while not mAgent.is_terminal(i, mAgent.done) and count < 5:
                 #if (i == 4 or i == 5):
                 if (i == 4 or i == 5):
                     for ts in env.ts_ids:
@@ -198,16 +202,53 @@ if __name__ == '__main__':
         steps_done += 1
         if sample > eps_threshold:
             # return argmaxQ
-            return model(Variable(state, volatile=True).type(torch.FloatTensor)).data.max(1)[1].view(1, 1)
+            a = model(Variable(state, volatile=True).type(torch.FloatTensor)).data.max(1)[1].view(1, 1)
+            print("argmaxQ = ", a)
+            return a
         else:
             # return random action
             #return torch.LongTensor([[random.randrange(2)]])
             #return random.randint(0,3)
-            eState = env.encode(nonConvState[ts],ts)
+            eState = env.encode(nonConvState[ts], ts)
             if eState in mAgent.V:
-                return mAgent.V[eState].index(max(mAgent.V[eState]))
+                a = mAgent.V[eState].index(max(mAgent.V[eState][0:3]))
+                if a == 5:
+                    print("here")
+                if a > 3:
+
+                    a = max(mAgent.graph[a])
+                print("mAgentV = ", a)
+                return a
             else:
                 return random.randint(0, 3)
+
+    def select_max_action(state, tensorState):
+        eState = env.encode(state[ts], ts)
+
+        if eState not in mAgent.V:
+            a = model(Variable(tensorState, volatile=True).type(torch.FloatTensor)).data.max(1)[1].view(1, 1)
+
+            return a
+        else:
+            Q = np.arange(0)
+            possible_a = np.arange(0)
+
+            temp = []
+
+            for i in range(0, len(mAgent.V[eState])):
+                temp.append(abs(mAgent.V[eState][i]))
+            a2 = temp.index(max(temp))
+            if eState not in mAgent.C[a2]:
+                if a2 < 4: # isprimitive
+
+                    return a2
+                else:
+                    a3 = random.randint(0, len(mAgent.graph[a2]) - 1)
+
+                    return mAgent.graph[a2][a3]
+            elif eState in mAgent.C[a2]:
+
+                return mAgent.C[a2][eState].index(max(mAgent.C[a2][eState]))
 
     #def select_best(state):
         #return model(Variable(state, volatile=True).type(torch.FloatTensor)).data.max(1)[1].view(1, 1)
@@ -256,7 +297,7 @@ if __name__ == '__main__':
             for ts in env.ts_ids:
                 env.traffic_signals[ts].next_action_time = mainStates[ts]["next_action_time"]
                 env.traffic_signals[ts].green_phase = mainStates[ts]["green_phase"]
-                action[str(ts)] = select_action(torch.FloatTensor([state[str(ts)]]), state,environment, ts)
+                action[str(ts)] = select_action(torch.FloatTensor([state[str(ts)]]), state, environment, ts)
                 environment.traffic_signals[ts].time_since_last_phase_change = 20
             next_state, reward, done, _ = environment.step(action, last_reward)
 
@@ -265,22 +306,22 @@ if __name__ == '__main__':
             #     reward = -10
             for ts in env.traffic_signals.keys():
                 memory.push((torch.FloatTensor([state[str(ts)]]),
-                            torch.LongTensor([[action[str(ts)]]]),  # action is already a tensor
+                             torch.LongTensor([[action[str(ts)]]]),  # action is already a tensor
                              torch.FloatTensor([next_state[str(ts)]]),
-                            #torch.FloatTensor([env.encode(next_state[str(ts)],str(ts))]),
-                            torch.FloatTensor([reward[str(ts)]])))
+                             # torch.FloatTensor([env.encode(next_state[str(ts)],str(ts))]),
+                             torch.FloatTensor([reward[str(ts)]])))
 
             learn()
 
-            #state = env.encode(next_state['t'],'t')
-            #state = {ts: env.encode(next_state[str(ts)],str(ts)) for ts in env.traffic_signals.keys()}
+            # state = env.encode(next_state['t'],'t')
+            # state = {ts: env.encode(next_state[str(ts)],str(ts)) for ts in env.traffic_signals.keys()}
             state = {ts: next_state[str(ts)] for ts in env.traffic_signals.keys()}
 
             steps += 1
-            #last_reward = reward['t']
+            # last_reward = reward['t']
             last_reward = 0
             for ts in env.ts_ids:
-                mAgent.state[ts] = copy.deepcopy(env.encode(state[ts],ts))
+                mAgent.state[ts] = copy.deepcopy(env.encode(state[ts], ts))
                 last_reward += reward[str(ts)]
             totalReward.append(last_reward)
             if done['__all__']:
@@ -337,7 +378,7 @@ if __name__ == '__main__':
     plt.plot(totalReward)
     plt.show()
 
-    output = '/Users/ashleyphan/PycharmProjects/psosumo/trainedAgents/3-intersection/maxqpso/dmaxqlearning' + str(
+    output = r'C:\Users\ashle\PycharmProjects\dqnpso\trainedAgents\3-intersection\maxqpso\dmaxqlearning' + str(
         args.seconds) + 'steps_' + experiment_time + '.pt'
     open(output, "x")
     with open(output, 'wb') as f:
@@ -367,10 +408,11 @@ if __name__ == '__main__':
         action = {}
         for ts in testEnv.ts_ids:
             # with torch.no_grad():
-            #     a = model(torch.FloatTensor(s[str(ts)]))
-            #     a = torch.argmax(a)
-            #     num = a.item()
-            #     action[ts] = num
+                # a = model(torch.FloatTensor(s[str(ts)]))
+                # a = torch.argmax(a)
+                # num = a.item()
+                # action[ts] = num
+            #action[ts] = select_max_action(s,torch.FloatTensor([s[str(ts)]]))
             action[str(ts)] = select_action(torch.FloatTensor([s[str(ts)]]), s, testEnv, ts)
             testEnv.traffic_signals[ts].time_since_last_phase_change = 20
         #action = {ts: select_best(torch.FloatTensor([s[str(ts)]])) for ts in env.traffic_signals.keys()}

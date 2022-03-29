@@ -19,9 +19,10 @@ EPS_START = 0.9  # e-greedy threshold start value
 EPS_END = 0.05  # e-greedy threshold end value
 EPS_DECAY = 200  # e-greedy threshold decay
 GAMMA = 0.8  # Q-learning discount factor
-LR = 0.01  # NN optimizer learning rate
-HIDDEN_LAYER = 256  # NN hidden layer size
-BATCH_SIZE = 64  # Q-learning batch size
+LR = 0.001  # NN optimizer learning rate
+HIDDEN_LAYER = 128  # NN hidden layer size for SINGLE
+#HIDDEN_LAYER = 256
+BATCH_SIZE = 32  # Q-learning batch size
 
 if 'SUMO_HOME' in os.environ:
     tools = os.path.join(os.environ['SUMO_HOME'], 'tools')
@@ -38,9 +39,11 @@ if __name__ == '__main__':
 
     prs = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter,
                                   description="""Q-Learning Single-Intersection""")
-    prs.add_argument("-route", dest="route", type=str, default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3interconv.rou.xml', help="Route definition xml file.\n")
+    prs.add_argument("-route", dest="route", type=str,
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\2interconv.rou.xml',
+                     help="Route definition xml file.\n")
     prs.add_argument("-net", dest="net", type=str,
-                     default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3inter.net.xml',
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\2intersection.net.xml',
                      help="Net definition xml file.\n")
     prs.add_argument("-a", dest="alpha", type=float, default=0.1, required=False, help="Alpha learning rate.\n")
     prs.add_argument("-g", dest="gamma", type=float, default=0.99, required=False, help="Gamma discount rate.\n")
@@ -51,15 +54,15 @@ if __name__ == '__main__':
     prs.add_argument("-maxgreen", dest="max_green", type=int, default=30, required=False, help="Maximum green time.\n")
     prs.add_argument("-gui", action="store_true", default=True, help="Run with visualization on SUMO.\n")
     prs.add_argument("-fixed", action="store_true", default=False, help="Run with fixed timing traffic signals.\n")
-    prs.add_argument("-s", dest="seconds", type=int, default=1000, required=False, help="Number of simulation seconds.\n")
+    prs.add_argument("-s", dest="seconds", type=int, default=1800, required=False, help="Number of simulation seconds.\n")
     prs.add_argument("-r", dest="reward", type=str, default='wait', required=False, help="Reward function: [-r queue] for average queue reward or [-r wait] for waiting time reward.\n")
-    prs.add_argument("-runs", dest="runs", type=int, default=1, help="Number of runs.\n")
+    prs.add_argument("-runs", dest="runs", type=int, default=100, help="Number of runs.\n")
     args = prs.parse_args()
     experiment_time = datetime.now().strftime("%m%d%Y-%H%M%S")
     if (args.fixed):
         out_csv = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/2way-single-intersection/fixedtest_' + experiment_time
     else:
-        out_csv = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/3-intersection/qlearning/deepqlearningtest_' + experiment_time
+        out_csv = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\outputs\3-intersection\qlearning\100-2-inter-deepqlearningtest_' + experiment_time
 
     env = SumoEnvironment(net_file=args.net,
                           route_file=args.route,
@@ -76,17 +79,17 @@ if __name__ == '__main__':
     class Network(nn.Module):
         def __init__(self):
             nn.Module.__init__(self)
-            self.l1 = nn.Linear(20, 8)
-            self.l2 = nn.Linear(8, 6)
-            self.l3 = nn.Linear(6, 4)
+            self.l1 = nn.Linear(8, HIDDEN_LAYER)
+            self.l2 = nn.Linear(HIDDEN_LAYER, 4)
+            # self.l3 = nn.Linear(128, 4)
             # self.l1 = nn.Linear(20, HID
             # self.l2 = nn.Linear(HIDDEN_
 
         def forward(self, x):
-            x = F.relu(self.l1(x))
+            x = F.sigmoid(self.l1(x))
             x = self.l2(x)
-            x = F.relu(x)
-            x = self.l3(x)
+            x = F.softmax(x)
+            # x = self.l3(x)
             return x
 
     model = Network()
@@ -179,7 +182,7 @@ if __name__ == '__main__':
                 episode_durations.append(steps)
                 break
 
-
+    totalLoss = []
     # %% TRAIN THE MODEL
     def learn():
         if len(memory) < BATCH_SIZE:
@@ -202,27 +205,28 @@ if __name__ == '__main__':
 
         # loss is measured from error between current and newly expected Q values
         loss = F.smooth_l1_loss(current_q_values.reshape_as(expected_q_values), expected_q_values)
-
+        totalLoss.append(loss.item())
         # backpropagation of loss to NN
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
 
 
-    EPISODES = 1  # number of episodes
+    EPISODES = args.runs  # number of episodes
     # establish the environment
     #env = gym.make('CartPole-v0')
 
     for e in range(EPISODES):
         run_episode(e, env, initial_states)
+        initial_states = env.reset()
 
     print('Complete')
-    plt.plot(totalReward)
+    plt.plot(totalLoss)
     plt.show()
 
-    output = '/Users/ashleyphan/PycharmProjects/psosumo/trainedAgents/2way-single-intersection/qlearning/deepqlearning' + str(
+    output = r"C:\Users\ashle\PycharmProjects\dqnpso\trainedAgents\3-intersection\qlearning\deepqlearning" + str(
         args.seconds) + 'steps_' + experiment_time + '.pt'
-    open(output, "x")
+    #open(output, "x")
     with open(output, 'wb') as f:
         torch.save(model, f)
     env.close()
@@ -243,7 +247,7 @@ if __name__ == '__main__':
     last_reward = 0
     #s = {ts: testEnv.encode(state[str(ts)], str(ts)) for ts in env.traffic_signals.keys()}
     s = {ts: state[str(ts)] for ts in testEnv.ts_ids}
-
+    model.eval()
     while not done["__all__"]:
         #action = {'t': select_best(torch.FloatTensor([s]))}
         action = {}

@@ -127,10 +127,10 @@ class TrafficSignal:
         #meanSpeed = self._get_mean_speed()
         waitingTime = self.get_waiting_time_per_lane()
         #print(waitingTime)
-        observation = np.array(phase_id + min_green + density + queue, dtype=np.float32)
+        #observation = np.array(phase_id + min_green + density + queue, dtype=np.float32)
         #phase_id + queue +
-        #observation = np.array(waitingTime, dtype=np.float32)
-        print(observation)
+        observation = np.array(waitingTime, dtype=np.float32)
+        #print(observation)
         return observation
 
     def compute_reward(self):
@@ -140,10 +140,10 @@ class TrafficSignal:
     def _pressure_reward(self):
         return -self.get_pressure()
 
-    def _queue_average_reward(self):
-        new_average = np.mean(self.get_stopped_vehicles_num())
-        reward = self.last_measure - new_average
-        self.last_measure = new_average
+    def queue_average_reward(self):
+        new_average = np.mean(self.get_total_queued())
+        reward = self.last_reward - new_average
+        #print(reward)
         return reward
 
     def _queue_reward(self):
@@ -160,14 +160,14 @@ class TrafficSignal:
         if len(self._get_veh_list()) == 0:
             ts_wait = 0
         else:
-            ts_wait = sum(waittime)/ 100.0
+            ts_wait = sum(waittime)/ 10000.0
             #ts_wait = sum(waittime)
         #print(last_reward, "...", ts_wait)
         reward = abs(last_reward) - ts_wait
         #reward = -ts_wait + last_reward
         #reward = -ts_wait
         #print("total queued = ", len(self._get_veh_list()))
-        print(reward)
+        #print(reward)
         return reward
 
     def _waiting_time_reward2(self):

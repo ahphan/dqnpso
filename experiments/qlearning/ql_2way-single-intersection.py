@@ -20,9 +20,11 @@ if __name__ == '__main__':
 
     prs = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter,
                                   description="""Q-Learning Single-Intersection""")
-    prs.add_argument("-route", dest="route", type=str, default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/2way-single-intersection/2000-2way.rou.xml', help="Route definition xml file.\n")
+    prs.add_argument("-route", dest="route", type=str,
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\3interconv.rou.xml',
+                     help="Route definition xml file.\n")
     prs.add_argument("-net", dest="net", type=str,
-                     default=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/triple-intersection/single3inter.net.xml',
+                     default=r'C:\Users\ashle\PycharmProjects\dqnpso\nets\triple-intersection\3intersection.net.xml',
                      help="Net definition xml file.\n")
     prs.add_argument("-a", dest="alpha", type=float, default=0.1, required=False, help="Alpha learning rate.\n")
     prs.add_argument("-g", dest="gamma", type=float, default=0.99, required=False, help="Gamma discount rate.\n")
@@ -32,16 +34,16 @@ if __name__ == '__main__':
     prs.add_argument("-mingreen", dest="min_green", type=int, default=5, required=False, help="Minimum green time.\n")
     prs.add_argument("-maxgreen", dest="max_green", type=int, default=30, required=False, help="Maximum green time.\n")
     prs.add_argument("-gui", action="store_true", default=True, help="Run with visualization on SUMO.\n")
-    prs.add_argument("-fixed", action="store_true", default=True, help="Run with fixed timing traffic signals.\n")
-    prs.add_argument("-s", dest="seconds", type=int, default=2000, required=False, help="Number of simulation seconds.\n")
+    prs.add_argument("-fixed", action="store_true", default=False, help="Run with fixed timing traffic signals.\n")
+    prs.add_argument("-s", dest="seconds", type=int, default=1000, required=False, help="Number of simulation seconds.\n")
     prs.add_argument("-r", dest="reward", type=str, default='wait', required=False, help="Reward function: [-r queue] for average queue reward or [-r wait] for waiting time reward.\n")
     prs.add_argument("-runs", dest="runs", type=int, default=1, help="Number of runs.\n")
     args = prs.parse_args()
     experiment_time = datetime.now().strftime("%m%d%Y-%H%M%S")
     if (args.fixed):
-        out_csv = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/2way-single-intersection/fixedtest_' + experiment_time
+        out_csv = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\outputs\3-intersection\fixed\fixedtest_' + experiment_time
     else:
-        out_csv = '/Users/ashleyphan/PycharmProjects/psosumo/experiments/outputs/2way-single-intersection/qlearning/qlearningtest_' + experiment_time
+        out_csv = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\outputs\3-intersection\qlearning\qlearningtest_' + experiment_time
 
     env = SumoEnvironment(net_file=args.net,
                           route_file=args.route,
@@ -89,13 +91,13 @@ if __name__ == '__main__':
         env.save_csv(out_csv, run)
         env.close()
     else:
-        output = '/Users/ashleyphan/PycharmProjects/psosumo/trainedAgents/2way-single-intersection/qlearning/qlearning' + str(args.seconds) + 'steps_' + experiment_time + '.pkl'
+        output = r'C:\Users\ashle\PycharmProjects\dqnpso\experiments\outputs\3-intersection\qlearning\qlearning' + str(args.seconds) + 'steps_' + experiment_time + '.pkl'
         open(output, "x")
         with open(output, 'wb') as f:
             pickle.dump(ql_agents, f)
         env.close()
         testEnv = SumoEnvironment(
-            net_file=r'/Users/ashleyphan/PycharmProjects/psosumo/nets/2way-single-intersection/single-intersection.net.xml',
+            net_file=args.net,
             route_file=args.route,
             out_csv_name=out_csv,
             use_gui=args.gui,

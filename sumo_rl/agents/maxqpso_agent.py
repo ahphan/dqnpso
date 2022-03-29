@@ -21,13 +21,13 @@ class MAXQPSOAgent:
         self.lastReward = 0
         self.phase = {}
         self.phaseIndex = {}
-        #self.V = {self.state: [0 for _ in range(self.action_space+1)]}
-        #self.C = [{self.state: [0 for _ in range(self.action_space+1)]} for _ in range(self.action_space)]
-        self.V = {}
-        self.C = {}
+        self.V = {self.state: [0 for _ in range(self.action_space+1)]}
+        self.C = [{self.state: [0 for _ in range(self.action_space+1)]} for _ in range(self.action_space)]
+        # self.V = {}
+        # self.C = {}
         #self.C = np.zeros((action_space.n, state_space.n, action_space.n))
-        #self.V_copy = self.V.copy()
-        self.V_copy = {}
+        self.V_copy = self.V.copy()
+        #self.V_copy = {}
 
         nsStraight = self.nsStraight = 0
         nsTurn = self.nsTurn = 1
@@ -48,16 +48,16 @@ class MAXQPSOAgent:
         ]
 
     def learnV(self, next_state, reward, ts, done = False):
-        if next_state not in self.V[ts]:
-            self.V[ts][next_state] = [0 for _ in range(self.action_space +1)]
+        if next_state not in self.V:
+            self.V[next_state] = [0 for _ in range(self.action_space +1)]
 
-        s = self.state[ts]
-        if s not in self.V[ts]:
-            self.V[ts][s] = [0 for _ in range(self.action_space+1)]
+        s = self.state
+        if s not in self.V:
+            self.V[s] = [0 for _ in range(self.action_space+1)]
         a = self.action[ts]
-        if self.V[ts][s][a] == -10:
-            self.V[ts][s][a] = 0
-        self.V[ts][s][a] = (1 - self.alpha) * self.V[ts][s][a] + self.alpha * reward
+        if self.V[s][a] == -10:
+            self.V[s][a] = 0
+        self.V[s][a] = (1 - self.alpha) * self.V[s][a] + self.alpha * reward
 
     def is_primitive(self, act):
         if act <= 3:
